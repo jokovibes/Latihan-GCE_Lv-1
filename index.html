@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="id" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulasi Ujian Google Certified Educator Level 1</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+        * { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .progress-fill { transition: width 0.4s ease; }
+        .option-card { transition: all 0.2s ease; }
+        .option-card:hover { transform: translateY(-1px); }
+        .option-card.selected { border-color: #2563eb; background: #eff6ff; }
+        .option-card.correct { border-color: #16a34a; background: #f0fdf4; }
+        .option-card.incorrect { border-color: #dc2626; background: #fef2f2; }
+        .fade-in { animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .badge-pulse { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        .dark .option-card.selected { border-color: #60a5fa; background: #1e3a5f; }
+        .dark .option-card.correct { border-color: #4ade80; background: #14532d; }
+        .dark .option-card.incorrect { border-color: #f87171; background: #450a0a; }
+    </style>
+  <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: { colors: { primary: '#1a73e8', secondary: '#34a853', accent: '#fbbc04' } } }
+        }
+    </script>
+</head>
+<body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto bg-gradient-to-br from-blue-50 via-white to-green-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 transition-colors duration-300">
+    <!-- Start Screen -->
+    <div id="start-screen" class="flex items-center justify-center min-h-full p-4">
+      <div class="max-w-lg w-full bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 text-center fade-in">
+        <div class="w-20 h-20 mx-auto mb-6 bg-gradient-to-br from-primary to-secondary rounded-2xl flex items-center justify-center">
+          <i data-lucide="graduation-cap" class="w-10 h-10 text-white"></i>
+        </div>
+        <h1 id="title-text" class="text-2xl font-800 text-gray-800 dark:text-white mb-3">Simulasi Ujian Google Certified Educator Level 1</h1>
+        <p id="desc-text" class="text-gray-600 dark:text-gray-300 mb-6 text-sm">Latihan soal berbasis skenario dan fitur Google Workspace untuk persiapan ujian Google Certified Level 1</p>
+        <div class="grid grid-cols-3 gap-3 mb-6 text-sm">
+          <div class="bg-blue-50 dark:bg-blue-900/30 rounded-xl p-3">
+            <div class="font-700 text-primary" id="total-q-display">45</div>
+            <div class="text-gray-500 dark:text-gray-400 text-xs">Soal</div>
+          </div>
+          <div class="bg-green-50 dark:bg-green-900/30 rounded-xl p-3">
+            <div class="font-700 text-secondary">60</div>
+            <div class="text-gray-500 dark:text-gray-400 text-xs">Menit</div>
+          </div>
+          <div class="bg-yellow-50 dark:bg-yellow-900/30 rounded-xl p-3">
+            <div class="font-700 text-accent">80%</div>
+            <div class="text-gray-500 dark:text-gray-400 text-xs">Passing</div>
+          </div>
+        </div>
+        <div class="flex items-center justify-center gap-2 mb-6">
+          <label class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 cursor-pointer">
+            <input type="checkbox" id="shuffle-toggle" checked class="w-4 h-4 rounded accent-primary"> Acak Soal
+          </label>
+          <label class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 cursor-pointer ml-4">
+            <input type="checkbox" id="sound-toggle" checked class="w-4 h-4 rounded accent-primary"> Efek Suara
+          </label>
+        </div>
+        <button onclick="startQuiz()" class="w-full bg-gradient-to-r from-primary to-blue-700 text-white font-600 py-3 rounded-xl hover:shadow-lg transition-all">Mulai Kuis</button>
+      </div>
+    </div>
+
+    <!-- Quiz Screen -->
+    <div id="quiz-screen" class="hidden min-h-full p-4 pb-24">
+      <div class="max-w-2xl mx-auto">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2">
+            <span id="timer-display" class="bg-white dark:bg-gray-800 px-3 py-1.5 rounded-lg text-sm font-600 text-gray-700 dark:text-gray-200 shadow-sm flex items-center gap-1">
+              <i data-lucide="clock" class="w-4 h-4"></i><span id="timer-text">60:00</span>
+            </span>
+            <span id="section-badge" class="bg-secondary/10 text-secondary px-3 py-1.5 rounded-lg text-xs font-600">Bagian 1</span>
+          </div>
+          <button onclick="toggleDark()" class="p-2 rounded-lg bg-white dark:bg-gray-800 shadow-sm"><i data-lucide="moon" class="w-4 h-4 text-gray-600 dark:text-yellow-400"></i></button>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl p-3 mb-4 shadow-sm">
+          <div class="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-1">
+            <span>Soal <span id="current-num">1</span>/<span id="total-num">45</span></span><span id="progress-pct">0%</span>
+          </div>
+          <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-primary to-secondary rounded-full progress-fill" style="width:0%"></div>
+          </div>
+        </div>
+        <div id="question-card" class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm p-6 mb-4 fade-in">
+          <p id="question-text" class="text-gray-800 dark:text-white font-600 mb-1"></p>
+          <p id="question-type-hint" class="text-xs text-gray-400 mb-4"></p>
+          <div id="options-container"></div>
+        </div>
+        <div class="fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm border-t dark:border-gray-700 p-3">
+          <div class="max-w-2xl mx-auto flex gap-2">
+            <button id="prev-btn" onclick="prevQuestion()" class="flex-1 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 font-500 text-sm disabled:opacity-40" disabled>Sebelumnya</button>
+            <button id="next-btn" onclick="nextQuestion()" class="flex-1 py-2.5 rounded-xl bg-primary text-white font-500 text-sm">Selanjutnya</button>
+            <button id="submit-btn" onclick="submitQuiz()" class="hidden flex-1 py-2.5 rounded-xl bg-secondary text-white font-500 text-sm">Submit</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="result-screen" class="hidden min-h-full p-4 overflow-auto">
+      <div class="max-w-2xl mx-auto fade-in">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 text-center mb-6">
+          <div id="badge-icon" class="w-24 h-24 mx-auto mb-4 rounded-full flex items-center justify-center badge-pulse"></div>
+          <h2 id="badge-title" class="text-2xl font-800 mb-1 dark:text-white"></h2>
+          <p id="badge-subtitle" class="text-gray-500 dark:text-gray-400 text-sm mb-4"></p>
+          <div class="text-5xl font-800 text-primary mb-1" id="score-display"></div>
+          <p class="text-gray-500 dark:text-gray-400 text-sm" id="score-detail"></p>
+          <div class="grid grid-cols-3 gap-3 mt-6 text-sm">
+            <div class="bg-green-50 dark:bg-green-900/30 rounded-xl p-3"><div class="font-700 text-green-600" id="correct-count">0</div><div class="text-gray-500 dark:text-gray-400 text-xs">Benar</div></div>
+            <div class="bg-red-50 dark:bg-red-900/30 rounded-xl p-3"><div class="font-700 text-red-600" id="wrong-count">0</div><div class="text-gray-500 dark:text-gray-400 text-xs">Salah</div></div>
+            <div class="bg-blue-50 dark:bg-blue-900/30 rounded-xl p-3"><div class="font-700 text-blue-600" id="time-taken">0:00</div><div class="text-gray-500 dark:text-gray-400 text-xs">Waktu</div></div>
+          </div>
+        </div>
+        <div id="review-container" class="space-y-4 mb-8"></div>
+        <button onclick="restartQuiz()" class="w-full bg-gradient-to-r from-primary to-blue-700 text-white font-600 py-3 rounded-xl mb-4">Ulangi Kuis</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =============== MASTER BANK SOAL (dari PDF + tambahan) ===============
+    const masterQuestions = [
+      // Bagian 1: Fondasi Pembelajaran Digital & Kewarganegaraan (5 soal)
+      { section: "Bagian 1", question: "Apa yang harus dipahami siswa agar dapat bertingkah laku secara tepat, bertanggung jawab, dan etis di dunia maya?", type: "single", options: ["Keamanan Jaringan", "Kewarganegaraan Digital", "Literasi Media"], answer: "Kewarganegaraan Digital", explanation: "Kewarganegaraan Digital mencakup norma perilaku yang tepat dan bertanggung jawab dalam penggunaan teknologi." },
+      { section: "Bagian 1", question: "Manakah dari berikut ini yang merupakan keterampilan yang dipelajari dalam pembelajaran digital? (Pilih 3)", type: "multiple", options: ["Siswa mampu melakukan riset dan mencari informasi yang relevan", "Siswa mampu berkolaborasi dengan rekan kapan saja untuk menyelesaikan masalah", "Siswa mampu mengomunikasikan hasil karyanya secara efektif ke audiens luas", "Siswa mampu mencetak semua dokumen fisik"], answer: ["Siswa mampu melakukan riset dan mencari informasi yang relevan", "Siswa mampu berkolaborasi dengan rekan kapan saja untuk menyelesaikan masalah", "Siswa mampu mengomunikasikan hasil karyanya secara efektif ke audiens luas"], explanation: "Ketiga keterampilan tersebut merupakan bagian penting dari pembelajaran digital, sedangkan mencetak dokumen fisik bukan keterampilan digital." },
+      { section: "Bagian 1", question: "Manakah pilihan yang BENAR dalam membandingkan buku teks tradisional dan konten digital?", type: "single", options: ["Konten digital memiliki jumlah informasi yang lebih sedikit", "Konten digital memiliki fleksibilitas akses, sedangkan buku teks mengandalkan jumlah fisik terbatas", "Buku teks tradisional lebih mudah diperbarui isinya setiap saat"], answer: "Konten digital memiliki fleksibilitas akses, sedangkan buku teks mengandalkan jumlah fisik terbatas", explanation: "Konten digital dapat diakses kapan saja dan di mana saja, berbeda dengan buku teks fisik yang terbatas." },
+      { section: "Bagian 1", question: "Apa manfaat utama bagi seorang guru bergabung dalam Google Educator Group (GEG)?", type: "single", options: ["Mendapatkan akses gratis ke semua aplikasi berbayar", "Mengembangkan hubungan dengan pengajar lokal dan non-lokal untuk berbagi praktik terbaik", "Mendapatkan perangkat Chromebook gratis setiap tahun"], answer: "Mengembangkan hubungan dengan pengajar lokal dan non-lokal untuk berbagi praktik terbaik", explanation: "GEG adalah komunitas untuk berbagi praktik terbaik dan pengembangan profesional." },
+      { section: "Bagian 1", question: "Manakah skenario yang mencerminkan pembelajaran tradisional (bukan digital)? (Pilih 2)", type: "multiple", options: ["Membaca buku teks fisik", "Mengerjakan tugas dari LKS kertas", "Mendesain presentasi di Google Slides"], answer: ["Membaca buku teks fisik", "Mengerjakan tugas dari LKS kertas"], explanation: "Pembelajaran tradisional menggunakan media fisik, sedangkan Google Slides adalah digital." },
+      
+      // Bagian 2: Google Classroom & Manajemen Kelas (5 soal)
+      { section: "Bagian 2", question: "Bagaimana cara seorang pengajar mengundang siswa ke dalam kelas? (Pilih 3)", type: "multiple", options: ["Membagikan kode kelas", "Mengundang langsung melalui email di tab Anggota", "Membagikan link undangan Classroom", "Mengirimkan pesan lewat WhatsApp pribadi"], answer: ["Membagikan kode kelas", "Mengundang langsung melalui email di tab Anggota", "Membagikan link undangan Classroom"], explanation: "Tiga cara resmi mengundang siswa ke Classroom, WhatsApp bukan fitur resmi." },
+      { section: "Bagian 2", question: "Berapa skor minimal yang dibutuhkan untuk lulus ujian Google Certified Educator Level 1?", type: "single", options: ["70%", "75%", "80%"], answer: "80%", explanation: "Passing grade untuk GCE Level 1 adalah 80%." },
+      { section: "Bagian 2", question: "Apa fungsi fitur 'Minta setiap siswa membuat salinan' saat membagikan tugas Google Docs di Classroom?", type: "single", options: ["Semua siswa mengedit satu file yang sama secara bersamaan", "Memberikan setiap siswa file pribadi mereka sendiri untuk dikerjakan", "Siswa hanya bisa melihat file tanpa bisa mengedit"], answer: "Memberikan setiap siswa file pribadi mereka sendiri untuk dikerjakan", explanation: "Fitur ini memastikan setiap siswa mendapatkan salinan unik untuk dikerjakan secara mandiri." },
+      { section: "Bagian 2", question: "Bagaimana cara siswa bergabung ke pertemuan Google Meet yang dibuat di dalam Classroom? (Pilih 2)", type: "multiple", options: ["Mengklik link Meet di banner kelas (tab Forum)", "Mengklik link Meet di halaman Tugas Kelas", "Menunggu telepon dari guru di rumah"], answer: ["Mengklik link Meet di banner kelas (tab Forum)", "Mengklik link Meet di halaman Tugas Kelas"], explanation: "Link Meet muncul di banner kelas dan di halaman Tugas Kelas untuk akses mudah siswa." },
+      { section: "Bagian 2", question: "Manakah fitur Classroom yang membantu guru memberikan nilai secara efisien berdasarkan kriteria tertentu?", type: "single", options: ["Komentar pribadi", "Rubrik", "Google Chat"], answer: "Rubrik", explanation: "Rubrik memungkinkan penilaian berdasarkan kriteria yang jelas dan konsisten." },
+      
+      // Bagian 3: Google Drive & Google Docs (10 soal)
+      { section: "Bagian 3", question: "Apa cara tercepat untuk memindahkan file ke dalam folder di Google Drive? (Pilih 2)", type: "multiple", options: ["Klik kanan file > Pilih 'Pindahkan ke'", "Menarik file (drag) ke dalam folder tujuan lalu lepaskan (drop)", "Menyalin teks di dalam file lalu memindahkannya"], answer: ["Klik kanan file > Pilih 'Pindahkan ke'", "Menarik file (drag) ke dalam folder tujuan lalu lepaskan (drop)"], explanation: "Dua metode ini adalah cara tercepat dan paling umum untuk memindahkan file di Drive." },
+      { section: "Bagian 3", question: "Apa kegunaan fitur 'Konversi Unggahan' di pengaturan Drive?", type: "single", options: ["Mengurangi ukuran file agar lebih kecil", "Secara otomatis mengubah file Microsoft Office menjadi format Google Docs saat diunggah", "Menghapus virus dari file yang diunggah"], answer: "Secara otomatis mengubah file Microsoft Office menjadi format Google Docs saat diunggah", explanation: "Fitur ini mengonversi file Office ke format Google Workspace untuk kolaborasi." },
+      { section: "Bagian 3", question: "Operator pencarian mana yang digunakan di Drive untuk menemukan dokumen yang dibagikan oleh orang tertentu kepada Anda?", type: "single", options: ["owner:", "from:", "to:"], answer: "from:", explanation: "Operator 'from:' digunakan untuk mencari file yang dibagikan oleh orang tertentu." },
+      { section: "Bagian 3", question: "Bagaimana cara membedakan folder penting secara visual di Google Drive?", type: "single", options: ["Memberi tanda bintang saja", "Mengubah warna folder (Color code)", "Menghapus folder lain"], answer: "Mengubah warna folder (Color code)", explanation: "Color coding membantu membedakan folder secara visual dengan cepat." },
+      { section: "Bagian 3", question: "Jika Anda ingin memberikan akses ke file tanpa membiarkan orang tersebut mengubah isinya, akses apa yang Anda berikan?", type: "single", options: ["Pengedit (Editor)", "Pengomentar (Commenter)", "Lihat (Viewer)"], answer: "Lihat (Viewer)", explanation: "Akses Viewer memungkinkan melihat tanpa mengedit atau memberi komentar." },
+      { section: "Bagian 3", question: "Fitur apa di Google Docs yang memungkinkan Anda kembali ke versi dokumen sebelumnya jika terjadi kesalahan?", type: "single", options: ["Kontrol Z saja", "Histori Versi (Version History)", "Simpan Sebagai"], answer: "Histori Versi (Version History)", explanation: "Version History menyimpan seluruh riwayat perubahan yang dapat dipulihkan kapan saja." },
+      { section: "Bagian 3", question: "Bagaimana cara menyisipkan foto ke dokumen jika Anda ingin mengambil gambar langsung saat itu juga?", type: "single", options: ["Sisipkan > Gambar > Telusuri web", "Sisipkan > Gambar > Kamera", "Salin dari Google Images"], answer: "Sisipkan > Gambar > Kamera", explanation: "Menu Kamera memungkinkan pengambilan gambar langsung dari webcam atau perangkat." },
+      { section: "Bagian 3", question: "Apa yang terjadi jika Anda mengetik simbol '@' di Google Docs?", type: "single", options: ["Anda hanya bisa mengetik alamat email", "Menampilkan menu drop-down untuk menyisipkan orang, file, dan acara kalender", "Dokumen otomatis terkirim lewat email"], answer: "Menampilkan menu drop-down untuk menyisipkan orang, file, dan acara kalender", explanation: "Fitur smart chips memudahkan menyisipkan referensi ke orang, file, atau acara." },
+      { section: "Bagian 3", question: "Manakah cara yang benar untuk menambahkan komentar di Google Dokumen? (Pilih 3)", type: "multiple", options: ["Klik ikon 'Tambahkan komentar' di toolbar", "Klik menu 'Sisipkan' lalu pilih 'Komentar'", "Sorot teks, klik kanan, lalu pilih 'Komentar'", "Mengetik langsung di tengah teks"], answer: ["Klik ikon 'Tambahkan komentar' di toolbar", "Sorot teks, klik kanan, lalu pilih 'Komentar'"], explanation: "Dua cara utama menambahkan komentar; menu Sisipkan tidak memiliki opsi komentar." },
+      { section: "Bagian 3", question: "Fitur mana yang memungkinkan Anda membuat salinan dokumen dalam bahasa lain secara otomatis?", type: "single", options: ["Alat > Ejaan dan tata bahasa", "Alat > Terjemahkan dokumen", "File > Bagikan"], answer: "Alat > Terjemahkan dokumen", explanation: "Fitur Terjemahkan dokumen membuat salinan baru dalam bahasa yang dipilih." },
+      
+      // Bagian 4: Google Slides & Google Forms (8 soal)
+      { section: "Bagian 4", question: "Bagaimana cara membuat video YouTube langsung berputar saat slide ditampilkan di mode presentasi?", type: "single", options: ["Menunggu video selesai loading", "Memilih video, buka Opsi Format, dan pilih Putar 'Otomatis'", "Mengklik video secara manual berkali-kali"], answer: "Memilih video, buka Opsi Format, dan pilih Putar 'Otomatis'", explanation: "Pengaturan autoplay membuat video mulai otomatis saat slide muncul." },
+      { section: "Bagian 4", question: "Apa cara terbaik untuk memastikan logo sekolah muncul di setiap slide secara otomatis?", type: "single", options: ["Menyalin logo ke setiap slide satu per satu", "Masukkan logo melalui menu Slide > Edit Tema", "Menggunakan latar belakang gambar"], answer: "Masukkan logo melalui menu Slide > Edit Tema", explanation: "Edit tema memungkinkan logo muncul di semua slide secara otomatis dan konsisten." },
+      { section: "Bagian 4", question: "Fitur apa yang membantu audiens mengikuti presentasi Anda dengan menampilkan teks apa yang Anda ucapkan secara langsung?", type: "single", options: ["Catatan pembicara", "Mengaktifkan Teks (Captions) saat presentasi", "Google Translate"], answer: "Mengaktifkan Teks (Captions) saat presentasi", explanation: "Fitur closed captions menampilkan teks real-time dari ucapan presenter." },
+      { section: "Bagian 4", question: "Bagaimana cara menandai rekan kerja dalam komentar di slide agar mereka mendapat notifikasi email?", type: "single", options: ["Mengetik nama mereka saja", "Ketik simbol '@' atau '+' diikuti alamat email mereka dalam kotak komentar", "Mengirimkan pesan lewat Google Chat"], answer: "Ketik simbol '@' atau '+' diikuti alamat email mereka dalam kotak komentar", explanation: "Mention dengan @ atau + akan mengirim notifikasi ke orang yang ditandai." },
+      { section: "Bagian 4", question: "Di mana Anda dapat melihat hasil rangkuman tanggapan siswa secara grafis dalam Google Forms?", type: "single", options: ["Tab Pertanyaan", "Tab Jawaban (Responses)", "Tab Setelan"], answer: "Tab Jawaban (Responses)", explanation: "Tab Responses menampilkan ringkasan jawaban dalam bentuk grafik otomatis." },
+      { section: "Bagian 4", question: "Bagaimana cara membuat formulir yang secara otomatis memberikan nilai kepada siswa?", type: "single", options: ["Di bagian Setelan, aktifkan opsi 'Jadikan ini kuis'", "Menghitung manual di kertas", "Menggunakan Google Sheets sejak awal"], answer: "Di bagian Setelan, aktifkan opsi 'Jadikan ini kuis'", explanation: "Mode kuis memungkinkan penilaian otomatis berdasarkan kunci jawaban." },
+      { section: "Bagian 4", question: "Apa fungsi dari menu 'Kunci Jawaban' di Google Forms?", type: "single", options: ["Mengunci formulir agar tidak bisa diisi", "Menentukan jawaban benar dan menetapkan poin untuk setiap pertanyaan", "Memberikan password pada kuis"], answer: "Menentukan jawaban benar dan menetapkan poin untuk setiap pertanyaan", explanation: "Kunci jawaban digunakan untuk menetapkan jawaban benar dan nilai." },
+      { section: "Bagian 4", question: "Dapatkah Anda mengumpulkan alamat email responden secara otomatis di Google Workspace for Education?", type: "single", options: ["Ya, dengan mengaktifkan pengumpulan email di setelan tanggapan", "Tidak, siswa harus selalu mengetiknya sendiri"], answer: "Ya, dengan mengaktifkan pengumpulan email di setelan tanggapan", explanation: "Fitur pengumpulan email otomatis tersedia di Google Workspace for Education." },
+      
+      // Bagian 5: Google Sheets & Komunikasi (7 soal)
+      { section: "Bagian 5", question: "Fitur apa yang digunakan untuk melindungi sel tertentu agar tidak bisa diedit orang lain dalam file kolaboratif?", type: "single", options: ["Format bersyarat", "Lindungi Sheet atau Rentang (Protect Sheet/Range)", "Tampilan filter"], answer: "Lindungi Sheet atau Rentang (Protect Sheet/Range)", explanation: "Proteksi rentang memungkinkan mengunci sel agar tidak bisa diedit orang lain." },
+      { section: "Bagian 5", question: "Bagaimana cara memfilter data sehingga hanya Anda yang melihat hasilnya tanpa mengubah tampilan bagi kolaborator lain?", type: "single", options: ["Buat Filter", "Gunakan 'Tampilan Filter' (Filter View)", "Sembunyikan kolom"], answer: "Gunakan 'Tampilan Filter' (Filter View)", explanation: "Filter View menyimpan filter hanya untuk pengguna tertentu tanpa mengganggu orang lain." },
+      { section: "Bagian 5", question: "Fungsi aplikasi Google mana yang paling tepat untuk menganalisis tren data dan membuat grafik hasil survei?", type: "single", options: ["Google Docs", "Google Sheets", "Google Chat"], answer: "Google Sheets", explanation: "Sheets menyediakan fitur chart dan analisis data yang lengkap." },
+      { section: "Bagian 5", question: "Fitur mana di Gmail yang memungkinkan Anda menunda email agar muncul kembali di kotak masuk pada waktu tertentu?", type: "single", options: ["Label", "Tunda (Snooze)", "Arsipkan"], answer: "Tunda (Snooze)", explanation: "Snooze akan menyembunyikan email sementara dan memunculkannya kembali di waktu yang ditentukan." },
+      { section: "Bagian 5", question: "Bagaimana cara mengelompokkan email yang memiliki topik yang sama agar tidak bertumpuk?", type: "single", options: ["Mengaktifkan 'Tampilan Percakapan' (Conversation View)", "Menghapus email lama", "Menggunakan Google Chat sebagai gantinya"], answer: "Mengaktifkan 'Tampilan Percakapan' (Conversation View)", explanation: "Conversation View mengelompokkan balasan email dalam satu thread percakapan." },
+      { section: "Bagian 5", question: "Operator pencarian mana yang digunakan untuk mencari email yang memiliki lampiran?", type: "single", options: ["from:attachment", "has:attachment", "with:file"], answer: "has:attachment", explanation: "Operator has:attachment menemukan semua email dengan file lampiran." },
+      { section: "Bagian 5", question: "Alat mana yang paling tepat untuk berdiskusi online dalam grup besar dengan arsip pesan yang mudah dicari (seperti forum)?", type: "single", options: ["Google Groups", "Google Meet", "Gmail pribadi"], answer: "Google Groups", explanation: "Google Groups menyediakan forum diskusi dengan arsip pesan yang terstruktur dan mudah dicari." },
+      
+      // Bagian 6: Google Calendar, Sites & Chromebook (10 soal)
+      { section: "Bagian 6", question: "Bagaimana cara melampirkan agenda rapat (PDF) agar peserta dapat membacanya sebelum rapat dimulai?", type: "single", options: ["Mengirimkan lewat kurir", "Di detail acara kalender, pilih ikon klip kertas (Lampiran) dan pilih file dari Drive", "Menempelkan teks PDF di judul acara"], answer: "Di detail acara kalender, pilih ikon klip kertas (Lampiran) dan pilih file dari Drive", explanation: "Lampiran di Calendar memungkinkan peserta mengakses file sebelum acara." },
+      { section: "Bagian 6", question: "Fitur kalender mana yang memungkinkan orang tua siswa memesan slot waktu pertemuan yang sudah Anda tentukan?", type: "single", options: ["Pengingat (Reminder)", "Jadwal Janji Temu (Appointment Schedule)", "Tugas (Task)"], answer: "Jadwal Janji Temu (Appointment Schedule)", explanation: "Appointment Schedule memungkinkan orang lain memesan slot waktu yang tersedia." },
+      { section: "Bagian 6", question: "Di mana hasil rekaman Google Meet akan disimpan secara otomatis?", type: "single", options: ["Di komputer masing-masing peserta", "Di folder 'Meet Recordings' di dalam Google Drive penyelenggara", "Di YouTube secara publik"], answer: "Di folder 'Meet Recordings' di dalam Google Drive penyelenggara", explanation: "Rekaman Meet disimpan otomatis di Drive folder Meet Recordings." },
+      { section: "Bagian 6", question: "Siapa yang memiliki hak untuk membisukan (mute) semua peserta lain dalam sebuah Google Meet pendidikan?", type: "single", options: ["Siapa saja yang bergabung duluan", "Penyelenggara rapat (Host) dan Rekan Penyelenggara (Co-host)", "Siswa yang paling aktif"], answer: "Penyelenggara rapat (Host) dan Rekan Penyelenggara (Co-host)", explanation: "Hanya host dan co-host yang memiliki kontrol mute untuk semua peserta." },
+      { section: "Bagian 6", question: "Bagaimana cara membagikan hak edit situs (Google Sites) kepada rekan guru lain?", type: "single", options: ["Memberikan password akun Anda", "Klik ikon 'Bagikan dengan orang lain' dan masukkan email mereka dengan akses Editor", "Mengirimkan link publik situs"], answer: "Klik ikon 'Bagikan dengan orang lain' dan masukkan email mereka dengan akses Editor", explanation: "Sharing dengan akses editor memungkinkan kolaborasi membangun situs bersama." },
+      { section: "Bagian 6", question: "Apakah Anda bisa menyematkan (embed) kalender kelas langsung ke halaman Google Sites?", type: "single", options: ["Ya, melalui tab Sisipkan > Kalender", "Tidak, Anda harus mengambil tangkapan layar (screenshot)"], answer: "Ya, melalui tab Sisipkan > Kalender", explanation: "Google Sites memiliki integrasi langsung untuk menyematkan Google Calendar." },
+      { section: "Bagian 6", question: "Pintasan keyboard (shortcut) apa yang digunakan untuk mengaktifkan fitur ChromeVox (pembaca layar) di Chromebook?", type: "single", options: ["Ctrl + Z", "Ctrl + Alt + Z", "Ctrl + Shift + P"], answer: "Ctrl + Alt + Z", explanation: "Ctrl+Alt+Z adalah shortcut untuk mengaktifkan ChromeVox screen reader." },
+      { section: "Bagian 6", question: "Fitur aksesibilitas apa di Chromebook yang memperbesar bagian tertentu dari layar?", type: "single", options: ["ChromeVox", "Pembesar layar (Full-screen magnifier)", "Teks otomatis"], answer: "Pembesar layar (Full-screen magnifier)", explanation: "Full-screen magnifier memperbesar seluruh area layar untuk visibilitas lebih baik." },
+      { section: "Bagian 6", question: "Apakah diperbolehkan membuka tab lain atau menggunakan catatan saat ujian GCE Level 1 (2026)?", type: "single", options: ["Tidak, ujian dipantau ketat (Proctored)", "Ya, ujian ini bersifat open book dan open note"], answer: "Ya, ujian ini bersifat open book dan open note", explanation: "Ujian GCE Level 1 bersifat open book, peserta dapat merujuk ke dokumentasi." },
+      { section: "Bagian 6", question: "Berapa lama masa berlaku sertifikat Google Certified Educator setelah Anda lulus?", type: "single", options: ["12 bulan", "24 bulan", "36 bulan (3 tahun)"], answer: "36 bulan (3 tahun)", explanation: "Sertifikat GCE berlaku selama 3 tahun sebelum perlu diperbaharui." }
+    ];
+
+    // Ambil 45 soal acak dari master (setiap akses bisa berbeda)
+    function getRandomQuestions(count, source) {
+      const shuffled = [...source];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled.slice(0, count);
+    }
+
+    let currentQuestions = [];
+    let currentIndex = 0;
+    let userAnswers = [];
+    let timerInterval;
+    let timeLeft = 3600;
+    let soundEnabled = true;
+    let isDark = false;
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(correct) {
+      if (!soundEnabled) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      gain.gain.value = 0.1;
+      osc.frequency.value = correct ? 880 : 330;
+      osc.type = correct ? 'sine' : 'square';
+      osc.start(); 
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3); 
+      osc.stop(audioCtx.currentTime + 0.3);
+    }
+
+    function shuffle(arr) { 
+      for (let i = arr.length - 1; i > 0; i--) { 
+        const j = Math.floor(Math.random() * (i + 1)); 
+        [arr[i], arr[j]] = [arr[j], arr[i]]; 
+      } 
+      return arr; 
+    }
+
+    function toggleDark() { 
+      isDark = !isDark; 
+      document.getElementById('app').classList.toggle('dark', isDark); 
+      document.documentElement.classList.toggle('dark', isDark); 
+    }
+
+    function startQuiz() {
+      soundEnabled = document.getElementById('sound-toggle').checked;
+      const doShuffle = document.getElementById('shuffle-toggle').checked;
+      
+      // Ambil 45 soal acak dari master
+      let selected = getRandomQuestions(45, masterQuestions);
+      // Jika tombol acak soal dicheck, acak urutan soal juga
+      currentQuestions = doShuffle ? shuffle([...selected]) : [...selected];
+      
+      userAnswers = new Array(currentQuestions.length).fill(null);
+      currentIndex = 0; 
+      timeLeft = 3600;
+      
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('quiz-screen').classList.remove('hidden');
+      document.getElementById('total-num').textContent = currentQuestions.length;
+      document.getElementById('total-q-display').textContent = currentQuestions.length;
+      startTimer(); 
+      renderQuestion();
+    }
+
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        const m = Math.floor(timeLeft / 60), s = timeLeft % 60;
+        document.getElementById('timer-text').textContent = `${m}:${s.toString().padStart(2,'0')}`;
+        if (timeLeft <= 0) { clearInterval(timerInterval); submitQuiz(); }
+      }, 1000);
+    }
+
+    function renderQuestion() {
+      const q = currentQuestions[currentIndex];
+      if (!q) return;
+      document.getElementById('current-num').textContent = currentIndex + 1;
+      document.getElementById('section-badge').textContent = q.section;
+      const pct = Math.round(((currentIndex) / currentQuestions.length) * 100);
+      document.getElementById('progress-bar').style.width = pct + '%';
+      document.getElementById('progress-pct').textContent = pct + '%';
+      document.getElementById('question-text').textContent = `${currentIndex + 1}. ${q.question}`;
+      document.getElementById('question-type-hint').textContent = q.type === 'multiple' ? '(Pilih lebih dari satu jawaban)' : '(Pilih satu jawaban)';
+
+      const container = document.getElementById('options-container');
+      container.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const isSelected = q.type === 'multiple' ? (userAnswers[currentIndex] || []).includes(opt) : userAnswers[currentIndex] === opt;
+        const div = document.createElement('div');
+        div.className = `option-card border-2 rounded-xl p-3 mb-2 cursor-pointer ${isSelected ? 'selected' : 'border-gray-200 dark:border-gray-600'}`;
+        div.innerHTML = `<label class="flex items-center gap-3 cursor-pointer"><input type="${q.type === 'multiple' ? 'checkbox' : 'radio'}" name="q${currentIndex}" value="${opt.replace(/"/g, '&quot;')}" ${isSelected ? 'checked' : ''} class="accent-primary w-4 h-4"><span class="text-sm text-gray-700 dark:text-gray-200">${opt}</span></label>`;
+        div.addEventListener('click', (e) => { if (e.target.tagName !== 'INPUT') div.querySelector('input').click(); });
+        div.querySelector('input').addEventListener('change', () => selectOption(opt, q.type));
+        container.appendChild(div);
+      });
+
+      document.getElementById('prev-btn').disabled = currentIndex === 0;
+      const isLast = currentIndex === currentQuestions.length - 1;
+      document.getElementById('next-btn').classList.toggle('hidden', isLast);
+      document.getElementById('submit-btn').classList.toggle('hidden', !isLast);
+      lucide.createIcons();
+    }
+
+    function selectOption(opt, type) {
+      if (type === 'multiple') {
+        let arr = userAnswers[currentIndex] || [];
+        if (arr.includes(opt)) arr = arr.filter(a => a !== opt);
+        else arr.push(opt);
+        userAnswers[currentIndex] = arr;
+      } else {
+        userAnswers[currentIndex] = opt;
+      }
+      renderQuestion();
+    }
+
+    function nextQuestion() { if (currentIndex < currentQuestions.length - 1) { currentIndex++; renderQuestion(); } }
+    function prevQuestion() { if (currentIndex > 0) { currentIndex--; renderQuestion(); } }
+
+    function submitQuiz() {
+      clearInterval(timerInterval);
+      const elapsed = 3600 - timeLeft;
+      let correct = 0;
+      currentQuestions.forEach((q, i) => {
+        const ua = userAnswers[i];
+        if (q.type === 'multiple') {
+          const ans = Array.isArray(q.answer) ? q.answer : [q.answer];
+          const user = Array.isArray(ua) ? ua : [];
+          if (ans.length === user.length && ans.every(a => user.includes(a))) correct++;
+        } else {
+          if (ua === q.answer) correct++;
+        }
+      });
+
+      const total = currentQuestions.length;
+      const pct = Math.round((correct / total) * 100);
+      const m = Math.floor(elapsed / 60), s = elapsed % 60;
+
+      document.getElementById('quiz-screen').classList.add('hidden');
+      document.getElementById('result-screen').classList.remove('hidden');
+      document.getElementById('score-display').textContent = pct + '%';
+      document.getElementById('score-detail').textContent = `${correct} benar dari ${total} soal`;
+      document.getElementById('correct-count').textContent = correct;
+      document.getElementById('wrong-count').textContent = total - correct;
+      document.getElementById('time-taken').textContent = `${m}:${s.toString().padStart(2,'0')}`;
+
+      const badge = document.getElementById('badge-icon');
+      const title = document.getElementById('badge-title');
+      const sub = document.getElementById('badge-subtitle');
+      if (pct >= 80) { 
+        badge.className = 'w-24 h-24 mx-auto mb-4 rounded-full flex items-center justify-center badge-pulse bg-gradient-to-br from-yellow-400 to-yellow-600'; 
+        badge.innerHTML = '<i data-lucide="trophy" class="w-12 h-12 text-white"></i>'; 
+        title.textContent = 'Lulus! 🎉'; 
+        sub.textContent = 'Anda siap untuk ujian sertifikasi!'; 
+        playSound(true);
+      } else if (pct >= 60) { 
+        badge.className = 'w-24 h-24 mx-auto mb-4 rounded-full flex items-center justify-center badge-pulse bg-gradient-to-br from-blue-400 to-blue-600'; 
+        badge.innerHTML = '<i data-lucide="star" class="w-12 h-12 text-white"></i>'; 
+        title.textContent = 'Hampir!'; 
+        sub.textContent = 'Sedikit lagi, terus berlatih!'; 
+        playSound(false);
+      } else { 
+        badge.className = 'w-24 h-24 mx-auto mb-4 rounded-full flex items-center justify-center badge-pulse bg-gradient-to-br from-gray-400 to-gray-600'; 
+        badge.innerHTML = '<i data-lucide="book-open" class="w-12 h-12 text-white"></i>'; 
+        title.textContent = 'Perlu Belajar Lagi'; 
+        sub.textContent = 'Pelajari materi dan coba lagi!'; 
+        playSound(false); 
+      }
+
+      const rc = document.getElementById('review-container');
+      rc.innerHTML = '<h3 class="text-lg font-700 text-gray-800 dark:text-white mb-4">Pembahasan Soal</h3>';
+      currentQuestions.forEach((q, i) => {
+        const ua = userAnswers[i];
+        let isCorrect;
+        if (q.type === 'multiple') { 
+          const ans = Array.isArray(q.answer) ? q.answer : [q.answer]; 
+          const user = Array.isArray(ua) ? ua : []; 
+          isCorrect = ans.length === user.length && ans.every(a => user.includes(a)); 
+        } else { 
+          isCorrect = ua === q.answer; 
+        }
+        const card = document.createElement('div');
+        card.className = `bg-white dark:bg-gray-800 rounded-xl p-4 border-l-4 ${isCorrect ? 'border-green-500' : 'border-red-500'} mb-3`;
+        const answerDisplay = Array.isArray(q.answer) ? q.answer.join(', ') : q.answer;
+        const userDisplay = ua === null ? 'Tidak dijawab' : (Array.isArray(ua) ? ua.join(', ') : ua);
+        card.innerHTML = `<p class="text-sm font-600 text-gray-800 dark:text-white mb-2">${i+1}. ${q.question}</p><p class="text-xs ${isCorrect ? 'text-green-600' : 'text-red-600'} mb-1">Jawaban Anda: ${userDisplay}</p>${!isCorrect ? `<p class="text-xs text-green-600 mb-1">Jawaban Benar: ${answerDisplay}</p>` : ''}<p class="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-700 rounded p-2 mt-2">💡 ${q.explanation}</p>`;
+        rc.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    function restartQuiz() {
+      document.getElementById('result-screen').classList.add('hidden');
+      document.getElementById('start-screen').classList.remove('hidden');
+      if (timerInterval) clearInterval(timerInterval);
+    }
+
+    document.getElementById('total-q-display').textContent = '45';
+    lucide.createIcons();
+  </script>
+</body>
+</html>
